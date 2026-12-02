@@ -4,6 +4,10 @@
 
 The senior project used synchronized RGB camera views, 3D LiDAR and 60 GHz beam powers to estimate relative vehicle pose. This repository presents the original evaluation and a runnable TensorFlow reconstruction for horizontal position estimation. FastAPI serves completed evaluation artifacts alongside the Angular dashboard.
 
+## My contribution
+
+For the team graduation project, I collected and prepared sensor data, trained the TensorFlow model, and built the Angular interface and FastAPI backend used to present results.
+
 ## Try it in your browser
 
 **No setup, account, or dataset download required.** [Open the live demo](https://v2v-fusion.onrender.com/). The first visit after a period of inactivity can take about a minute while Render starts the service.
@@ -14,21 +18,12 @@ The senior project used synchronized RGB camera views, 3D LiDAR and 60 GHz beam 
 
 ![Prediction results figure from the graduation report](web/public/evidence/prediction.webp)
 
-| Page | What to explore |
-| --- | --- |
-| **Dashboard** | Select a sample, switch camera views, plot RF values and rotate the LiDAR point cloud. The bundled example uses four synthetic samples; open a local DeepSense scenario to replay real files. |
-| **Dataset Explorer** | Published routes, locations, lighting, sample counts, and collection statistics for Scenarios 36–39. |
-| **How It Works, Results, Ablation** | The original sensor-fusion architecture and the graduation report's results and modality comparisons. |
-| **Demo** | A runnable evaluation browser with 16 synthetic predictions, pagination and CSV export. |
-
-The hosted app includes a synthetic sensor preview and archived evaluation tables. The browser can replay locally supplied DeepSense recordings. Reproducing the original 3D evaluation requires the original model checkpoint and evaluation inputs. The Render free instance can take about a minute to start after a period of inactivity.
-
 ## Replay real DeepSense files
 
 1. Download and extract one scenario from the [official DeepSense-V2V portal](https://www.deepsense6g.net/scenarios/Scenarios%2030-39/scenarios-36-39). For Scenario 36, part 1 has the index CSV, GPS information, RF powers and RGB180 files. The later part has the other camera views and LiDAR. Download only the modalities you want to inspect.
 2. In **Dashboard**, select **Open DeepSense folder**. Choose the extracted folder containing `scenario36.csv` and `unit1/`. Keep file names and subfolders as referenced by the index CSV. The browser matches cameras `rgb1` through `rgb6`, four `pwr` files and the `lidar1` CSV by sample ID. For a smaller replay folder, copy the original index CSV and a subset of sensor files with the same relative paths. The list includes only rows with matching sensor files.
 3. Select a sample by ID or use Previous and Next. Available cameras have enabled buttons. The RF panel expects 64 numeric powers per file. The LiDAR panel reads XYZ in metres from CSV, draws up to 10,000 returns and supports rotation, tilt and zoom. The dashboard reads these files locally in the browser. Opening the external OpenStreetMap link sends the selected GPS location to OpenStreetMap.
-4. To compare model outputs, select **Load predictions CSV**. For Scenario 36, match the scenario CSV’s `abs_index` values using `id`, `sample_id`, or `index`. A scenario-qualified ID such as `36/2674` also works. For a horizontal run use `pred_east_m,pred_north_m` and optional `east_m,north_m`. For the original pose format, map exported columns to `pred_dx,pred_dy,pred_dz,pred_heading_deg` and `true_dx,true_dy,true_dz,true_heading_deg`. X/Y are required in this format; Z, heading, and ground truth appear only where supplied. The GPS-derived east/north reference is shown when both geodetic positions are available. The viewer reads saved predictions and does not run inference on imported sensor files.
+4. To compare model outputs, select **Load predictions CSV**. For Scenario 36, match the scenario CSV’s `abs_index` values using `id`, `sample_id`, or `index`. A scenario-qualified ID such as `36/2674` also works. For a horizontal run use `pred_east_m,pred_north_m` and optional `east_m,north_m`. For the original pose format, map exported columns to `pred_dx,pred_dy,pred_dz,pred_heading_deg` and `true_dx,true_dy,true_dz,true_heading_deg`. Both predicted coordinates must be finite numbers in either format; Z, heading, and ground truth appear only where supplied. The GPS-derived east/north reference is shown when both geodetic positions are available. The viewer reads saved predictions and does not run inference on imported sensor files.
 
 ## Result provenance
 
@@ -48,6 +43,8 @@ npm --prefix web ci
 npm --prefix web run build
 python -m uvicorn v2v.api:app
 ```
+
+After Uvicorn starts, open [the local dashboard](http://127.0.0.1:8000) or [the local API docs](http://127.0.0.1:8000/docs). Keep the server running while you use these addresses.
 
 ### Train a new synthetic run
 
@@ -73,7 +70,7 @@ python -m uvicorn v2v.api:app
 
 The API loads the bundled demo by default. A completed local run at `runs/demo` takes priority. Set `V2V_RUN_DIR` to serve a specific run containing both `report.json` and `predictions.csv`.
 
-Open http://127.0.0.1:8000 for the dashboard and http://127.0.0.1:8000/docs for the API. For Angular development, run `npm start` inside `web/` while FastAPI is running, then open http://localhost:4200. It proxies `/api` to FastAPI. Use fresh demo and run directory names for repeated runs. The API supports an empty state before training.
+For Angular development, run `npm start` inside `web/` while FastAPI is running, then open http://localhost:4200. It proxies `/api` to FastAPI. Use fresh demo and run directory names for repeated runs. The API supports an empty state before training.
 
 ## Train and evaluate on DeepSense-V2V
 
@@ -124,7 +121,7 @@ For the free dashboard demo, use the following settings.
 
 The web service serves the Angular interface and FastAPI at the same origin.
 The bundled report and CSV in `deployment/demo` come from the synthetic smoke test.
-Model training and raw DeepSense data are managed separately from the public dashboard. The active Render service uses manual deploys from `main`.
+Model training and raw DeepSense data are managed separately from the public dashboard. For a manual deploy, use **Deploy latest commit** only after **Dashboard checks** passes for the commit on `main`.
 
 ## Repository layout
 

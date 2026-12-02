@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: Check prediction CSV imports
+        run: node --test web/tests/replay-data.test.mjs
       - name: Build dashboard and install API
         run: sh deployment/build.sh
       - name: Check bundled evaluation and API

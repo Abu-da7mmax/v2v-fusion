@@ -196,18 +196,24 @@ export function predictions(text: string, samples: Sample[], scenario: string) {
     const row = byId.get(sample.id);
     if (!row) continue;
     const at = (column?: number) => value(row[column ?? -1]);
+    const first = at(isEnu ? east : x);
+    const second = at(isEnu ? north : y);
+    if (first === null || second === null) {
+      const required = isEnu ? 'East/North' : 'X/Y';
+      throw new Error('Sample ' + sample.id + ' needs two finite predicted ' + required + ' coordinates.');
+    }
     if (isEnu) {
       result.set(sample.id, {
         fields: ['East (m)', 'North (m)'],
         truth: [at(find('eastm')), at(find('northm'))],
-        predicted: [at(east), at(north)],
+        predicted: [first, second],
       });
     } else {
       result.set(sample.id, {
         fields: ['ΔX (m)', 'ΔY (m)', 'ΔZ (m)', 'Heading (°)'],
         truth: [at(find('truedx', 'truedxm', 'truex')), at(find('truedy', 'truedym', 'truey')),
           at(find('truedz', 'truedzm', 'truez')), at(find('trueheadingdeg', 'trueheading'))],
-        predicted: [at(x), at(y), at(z), at(heading)],
+        predicted: [first, second, at(z), at(heading)],
       });
     }
   }
