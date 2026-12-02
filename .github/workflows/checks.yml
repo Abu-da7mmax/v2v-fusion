@@ -1,0 +1,57 @@
+name: Dashboard checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Check prediction CSV imports
+        run: node --test web/tests/replay-data.test.mjs
+      - name: Build dashboard and install API
+        run: sh deployment/build.sh
+      - name: Check bundled evaluation and API
+        run: |
+          python - <<'PY'
+          import csv
+          import json
+          from pathlib import Path
+          folder = Path("deployment/demo")
+          report = json.loads((folder / "report.json").read_text())
+          with (folder / "predictions.csv").open(newline="") as handle:
+              rows = list(csv.DictReader(handle))
+          assert len(rows) == report["counts"]["test"]
+          assert rows
+          assert report["source"] == "synthetic"
+          PY
+          V2V_RUN_DIR=deployment/demo python -m uvicorn v2v.api:app --host 127.0.0.1 --port 8000 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl --fail --silent http://127.0.0.1:8000/api/overview > overview.json; then break; fi
+            sleep 1
+          done
+          python - <<'PY'
+          import json
+          from urllib.request import urlopen
+          base = "http://127.0.0.1:8000"
+          overview = json.loads(urlopen(base + "/api/overview").read())
+          results = json.loads(urlopen(base + "/api/results").read())
+          predictions = json.loads(urlopen(base + "/api/predictions?limit=2").read())
+          assert overview["evaluation_available"]
+          assert results["source"] == "synthetic"
+          assert predictions["total"] == results["counts"]["test"]
+          assert len(predictions["rows"]) == 2
+          assert b"<!doctype html" in urlopen(base + "/").read().lower()
+          PY
